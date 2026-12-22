@@ -142,40 +142,107 @@ if page == "KI-Assistent":
         with st.chat_message("assistant"):
             st.markdown(antwort)
 
+
 # ==========================================
 # SEITE 2: PROJEKTE
 # ==========================================
 
 elif page == "Meine Projekte":
 
+    # Speicher für die einzelnen Projekt-Chats
+    if "project_chats" not in st.session_state:
+        st.session_state.project_chats = {}
+
     if "active_project" not in st.session_state:
         st.session_state.active_project = None
 
-    # Einzelnes Projekt öffnen
+    # ------------------------------------------
+    # EINZELNES PROJEKT
+    # ------------------------------------------
+
     if st.session_state.active_project:
+
+        project = st.session_state.active_project
+
+        if project not in st.session_state.project_chats:
+            st.session_state.project_chats[project] = []
 
         if st.button("← Zurück zu meinen Projekten"):
             st.session_state.active_project = None
             st.rerun()
 
-        st.title(st.session_state.active_project)
-
-        st.caption("Dein persönlicher Arbeitsbereich")
+        st.title(project)
+        st.caption("Dein persönlicher KI-Arbeitsbereich")
 
         st.divider()
 
-        st.subheader("Projektübersicht")
-
-        st.info(
-            "Hier entstehen später dein eigener KI-Chat, "
-            "gespeicherte Analysen und Dokumente."
+        tab1, tab2, tab3 = st.tabs(
+            ["KI-Chat", "Dokumente", "Gespeicherte Analysen"]
         )
 
-        st.subheader("Was möchtest du bearbeiten?")
+        # PROJEKT-CHAT
+        with tab1:
 
-        st.write("Weitere Projektfunktionen folgen.")
+            st.subheader("Projekt-Chat")
 
-    # Projektübersicht anzeigen
+            st.caption(
+                "Hier kannst du Fragen und Aufgaben zu diesem Projekt bearbeiten."
+            )
+
+            for message in st.session_state.project_chats[project]:
+
+                with st.chat_message(message["role"]):
+                    st.markdown(message["content"])
+
+            prompt = st.chat_input(
+                f"Frage zu {project} stellen...",
+                key=f"project_chat_{project}"
+            )
+
+            if prompt:
+
+                st.session_state.project_chats[project].append({
+                    "role": "user",
+                    "content": prompt
+                })
+
+                antwort = (
+                    f"Deine Nachricht wurde im Projekt **{project}** "
+                    "gespeichert. Eine echte KI-Antwort folgt, sobald wir "
+                    "ein KI-Modell angeschlossen haben."
+                )
+
+                st.session_state.project_chats[project].append({
+                    "role": "assistant",
+                    "content": antwort
+                })
+
+                st.rerun()
+
+        # DOKUMENTE
+        with tab2:
+
+            st.subheader("Projekt-Dokumente")
+
+            st.info(
+                "Hier bauen wir später den Upload von PDFs, "
+                "Excel-Dateien und weiteren Dokumenten ein."
+            )
+
+        # GESPEICHERTE ANALYSEN
+        with tab3:
+
+            st.subheader("Gespeicherte Analysen")
+
+            st.info(
+                "Hier kannst du später wichtige KI-Ergebnisse "
+                "und Analysen dauerhaft ablegen."
+            )
+
+    # ------------------------------------------
+    # PROJEKTÜBERSICHT
+    # ------------------------------------------
+
     else:
 
         st.title("Meine Projekte")
@@ -189,6 +256,7 @@ elif page == "Meine Projekte":
 
                 with col1:
                     st.subheader(project)
+                    st.caption("Eigener Chat und Wissensbereich")
 
                 with col2:
                     if st.button("Öffnen", key=f"open_{nummer}"):
@@ -218,8 +286,6 @@ elif page == "Meine Projekte":
 
             else:
                 st.warning("Bitte gib einen Projektnamen ein.")
-
-
 
 # ==========================================
 # SEITE 3: VERLAUF
