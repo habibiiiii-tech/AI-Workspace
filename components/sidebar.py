@@ -38,7 +38,7 @@ def render_sidebar(workspace, navigation):
 
         st.caption("LETZTE PROJEKTE")
 
-        active_projects = [p for p in workspace.projects if not p["archived"]]
+        active_projects = workspace.active_projects
 
         if active_projects:
             for project in active_projects[-4:]:

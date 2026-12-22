@@ -1,6 +1,7 @@
 import streamlit as st
 
 from components.common import section_title
+from components.confirmation import confirm_chat
 
 
 def render(workspace):
@@ -28,7 +29,4 @@ def render(workspace):
                     st.rerun()
 
             with col2:
-                if st.button("Löschen", key="history_delete_" + chat["id"]):
-                    workspace.delete_chat(chat)
-
-                    st.rerun()
+                confirm_chat(workspace, chat, history=True)

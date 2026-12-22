@@ -11,7 +11,7 @@ def render(workspace):
 
     st.markdown("")
 
-    active_projects = [p for p in workspace.projects if not p["archived"]]
+    active_projects = workspace.active_projects
 
     col1, col2, col3, col4 = st.columns(4)
 

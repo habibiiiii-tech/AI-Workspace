@@ -2,7 +2,7 @@
 
 AI Workspace ist ein persönlicher Arbeitsbereich für Projekte, Gespräche, Notizen und Rechercheaufträge. Die Oberfläche läuft mit Streamlit im Browser.
 
-**Produktivstand 1.1 · Version 1.2 in Entwicklung** auf `feature/workspace-1.2`. Etappe 1.2.1 regelt Zusammenarbeit, Dokumentation und Paketversionen. Die Anwendung zeigt weiterhin 1.1 an.
+**Produktivstand 1.1 · Version 1.2 in Entwicklung** auf `feature/workspace-1.2`. Etappe 1.2.2 ergänzt Löschschutz und Eingabeprüfung im Entwicklungszweig. Die Anwendung zeigt weiterhin 1.1 an.
 
 **Daten bleiben nur in der aktuellen Sitzung.** Beim Neuladen, bei einem Sitzungswechsel oder Serverneustart können alle Inhalte verloren gehen. Verwende für Tests Beispieldaten und sichere wichtige Texte separat. Es gibt keine Datenbank, automatische Sicherung oder dauerhafte Benutzerkonten. Der einstellbare Benutzername dient keiner Anmeldung.
 
@@ -18,9 +18,47 @@ AI Workspace ist ein persönlicher Arbeitsbereich für Projekte, Gespräche, Not
 | Verlauf | Chattitel durchsuchen, Gespräche öffnen oder löschen |
 | Gespeicherte Inhalte | Favorisierte Projekte und gespeichertes Wissen ansehen |
 | Vorlagen & Workflows | Mit einer von fünf Vorlagen einen Chat beginnen |
-| Einstellungen | Benutzername und Design wählen, Systeminformationen lesen und Arbeitsdaten zurücksetzen |
+| Einstellungen | Benutzername und Design wählen, Systeminformationen lesen, Arbeitsdaten löschen oder Einstellungen zurücksetzen |
 
-KI-Antworten und automatische Internetrecherche sind noch nicht angebunden. Löschen und Zurücksetzen wirken unmittelbar. Beim Löschen eines Projekts bleiben zugehörige Chats und Notizen ohne Projektverknüpfung erhalten. Das Zurücksetzen behält unter anderem Name und Design bei.
+KI-Antworten und automatische Internetrecherche sind noch nicht angebunden.
+
+## Löschen und Zurücksetzen im Entwicklungszweig
+
+Der erste Klick öffnet eine Rückfrage beim gewählten Eintrag. Prüfe den Namen und die Folgen. Mit **Abbrechen** bleibt alles erhalten. Erst **Endgültig löschen** entfernt das angezeigte Element. Für ein anderes Ziel wird eine eigene Bestätigung benötigt, auch bei gleichem Titel. Verschwindet der Eintrag durch Navigation, Filter oder Chatwechsel, verfällt die Rückfrage.
+
+- **Projekt** – Chats und Wissenseinträge bleiben erhalten und verlieren nur ihre Zuordnung.
+- **Chat im Assistenten oder Verlauf** – Das Gespräch und seine Nachrichten werden entfernt.
+- **Wissenseintrag** – Der Inhalt verschwindet auch aus den gespeicherten Inhalten.
+- **Rechercheauftrag** – Thema, Fragestellung, Analyseart und Status werden entfernt.
+
+Unter **Einstellungen → System** stehen zwei getrennte Aktionen bereit.
+
+| Aktion | Betroffen | Bleibt erhalten |
+|---|---|---|
+| Arbeitsdaten löschen | Projekte, Chats samt Nachrichten, Wissen, Aufträge, Aktivitäten, Favoriten, gespeicherte Workflows, Chatauswahl und Suche | Benutzername, Darstellung, Modell und feste Vorlagen |
+| Persönliche Einstellungen zurücksetzen | Benutzername auf „Jost“, Darstellung auf „Hell“ und Modell auf „Noch kein Modell verbunden“ | Alle Arbeitsdaten |
+
+Für die Arbeitsdaten zusätzlich exakt `LÖSCHEN` in Großbuchstaben ohne Leerzeichen eingeben und **Endgültig löschen** anklicken. Zum Zurücksetzen der Einstellungen ist der zweite Klick auf **Einstellungen zurücksetzen** erforderlich. Es gibt keinen Papierkorb. Einzelne Löschungen bereinigen frühere Aktivitätsmeldungen nicht.
+
+## Eingaberegeln
+
+Die [zentralen Regeln](services/validation.py) gelten auch beim direkten Aufruf der Geschäftslogik. Pflichtfelder dürfen weder leer sein noch nur aus Leerzeichen bestehen. Optionale Felder können leer bleiben. Reine Leerzeichen sind auch dort ungültig. Bei einem Fehler bleiben die Eingaben zur Korrektur im aktuellen Formular oder Nachrichtenfeld. Längere Texte werden abgelehnt und nicht abgeschnitten.
+
+| Feld | Höchstens so viele Zeichen | Erforderlich |
+|---|---:|---|
+| Projektname | 150 | Ja |
+| Projektbeschreibung | 5.000 | Nein |
+| Chattitel | 150 | Ja, automatisch vergeben |
+| Nachricht | 20.000 | Ja |
+| Titel eines Wissenseintrags | 150 | Ja |
+| Wissensinhalt | 100.000 | Ja |
+| Recherchethema | 500 | Ja |
+| Fragestellung und Ziel | 5.000 | Nein |
+| Benutzername | 80 | Ja |
+
+Namen, Titel und Recherchethemen werden vor der Längenprüfung am Rand von Leerraum befreit. Nachrichtentexte und Inhalte bleiben vollständig erhalten. Die ersten bis zu 50 Zeichen der ersten Nachricht liefern wie bisher nur die automatische Titelvorschau eines neuen Chats.
+
+Projektnamen müssen auch gegenüber archivierten Projekten eindeutig sein. Groß- und Kleinschreibung spielen keine Rolle. Neue Zuordnungen sind freiwillig und nur zu vorhandenen aktiven Projekten möglich. Archivieren erhält bestehende Verknüpfungen. Kategorien, Darstellung und Analysearten müssen den angebotenen Optionen entsprechen. Gültige Auftragsstatus sind „Geplant“, „In Bearbeitung“ und „Abgeschlossen“.
 
 ## Lokal installieren und starten
 
@@ -85,7 +123,7 @@ ruff check .
 ruff format --check .
 ```
 
-- **pytest** prüft in isolierten Sitzungen die Fachlogik und bedient die Oberfläche mit Streamlit AppTest. Für 1.1 sind fünf Tests vorhanden.
+- **pytest** prüft in isolierten Sitzungen die Fachlogik und bedient die Oberfläche mit Streamlit AppTest. Der Entwicklungszweig prüft zusätzlich Bestätigungen, Zuordnungen, Grenzwerte und beide Rücksetzfunktionen.
 - **pip check** prüft, ob die installierten Pakete ihre jeweiligen Abhängigkeiten erfüllen.
 - **Ruff** sucht nach typischen Codefehlern und kontrolliert danach die Formatierung. Beide Prüfungen lassen den Quellcode unverändert.
 - **Startprüfung** ergänzend den Server starten, das Dashboard öffnen und die Navigation mit Beispieldaten prüfen. Ein erreichbarer Server allein bestätigt die Bedienabläufe noch nicht.
@@ -104,10 +142,10 @@ Diese Kombination wurde unter Python 3.12.3 geprüft. Die festen direkten Versio
 2. Arbeite für Version 1.2 auf `feature/workspace-1.2`. Wechsle bei sauberem Arbeitsbereich mit `git switch feature/workspace-1.2` auf den bereits vorhandenen Branch.
 3. Beschränke Änderungen auf die vereinbarte Etappe. Bewahre Funktionen und Design. Verwende für Zugangsdaten ausschließlich eine Secret-Verwaltung.
 4. Ergänze bei Verhaltensänderungen passende Tests, führe die Prüfungen aus und dokumentiere die Änderung im [Changelog](CHANGELOG.md).
-5. Kontrolliere `git diff --check`, `git diff` und `git status -sb` sowie neue Dateien. Stelle die Ergebnisse zur Prüfung vor. Für Etappe 1.2.1 bleiben Commit und Push bis zur Freigabe offen. Veröffentliche nichts eigenmächtig auf `main`.
+5. Kontrolliere `git diff --check`, `git diff` und `git status -sb` sowie neue Dateien. Stelle die Ergebnisse zur Prüfung vor. Veröffentliche nichts eigenmächtig auf `main`.
 
 ## Geplante Erweiterungen
 
-Zunächst sollen Löschaktionen, Archivregeln und das Zurücksetzen verständlicher und sicherer werden. Für dauerhafte Daten sind getrennte Lese- und Schreibzugriffe, Sicherung und Wiederherstellung vorgesehen. Vor einer gemeinsamen Datenbank müssen Eigentümer und Berechtigungen feststehen. Navigation und aktuelle Auswahl können in der Sitzung bleiben.
+Für dauerhafte Daten sind getrennte Lese- und Schreibzugriffe, Sicherung und Wiederherstellung vorgesehen. Vor einer gemeinsamen Datenbank müssen Eigentümer und Berechtigungen feststehen. Navigation und aktuelle Auswahl können in der Sitzung bleiben.
 
 Langfristig soll ein gemeinsamer Dienst verschiedene KI-Anbieter einbinden. Nach dem Speichern einer Nachricht könnte er freigegebenen Kontext an das gewählte Modell senden. Dokumentensuche mit Quellen, automatische Recherche und eigene Workflows sind weitere Ziele. Die [Analyse zu Version 1.1](ANALYSE.md) beschreibt Risiken, Prioritäten und einen möglichen Ausbauplan.

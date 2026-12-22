@@ -1,6 +1,8 @@
 import streamlit as st
 
-from components.common import empty_state, section_title
+from components.common import empty_state, section_title, submit
+from components.confirmation import confirm_chat
+from services.validation import ValidationError
 
 
 def select_chat():
@@ -17,9 +19,7 @@ def render(workspace):
 
     with col1:
         workspaces = {None: "Allgemeiner Chat"}
-        workspaces.update(
-            {p["id"]: p["name"] for p in workspace.projects if not p["archived"]}
-        )
+        workspaces.update({p["id"]: p["name"] for p in workspace.active_projects})
         selected_project = st.selectbox(
             "Arbeitsbereich für neue Chats",
             list(workspaces),
@@ -38,8 +38,7 @@ def render(workspace):
 
     with col1:
         if st.button("＋ Neuen Chat starten", use_container_width=True):
-            workspace.create_chat("Neuer Chat", selected_project)
-            st.rerun()
+            submit(workspace.create_chat, None, "Neuer Chat", selected_project)
 
     chats = workspace.chats
 
@@ -85,11 +84,17 @@ def render(workspace):
                 with st.chat_message(message["role"]):
                     st.markdown(message["content"])
 
-            prompt = st.chat_input("Schreibe deine Nachricht ...")
-
-            if prompt and prompt.strip():
-                workspace.send_message(chat, prompt)
-
+            key = "prompt_" + chat["id"]
+            draft = st.session_state.pop("rejected_message", None)
+            if draft and draft[0] == chat["id"]:
+                st.session_state[key] = draft[1]
+                st.error(draft[2])
+            prompt = st.chat_input("Schreibe deine Nachricht ...", key=key)
+            if prompt is not None:
+                try:
+                    workspace.send_message(chat, prompt)
+                except ValidationError as error:
+                    st.session_state.rejected_message = (chat["id"], prompt, str(error))
                 st.rerun()
 
             if chat["messages"]:
@@ -98,11 +103,7 @@ def render(workspace):
                     "gespeichert. Noch keine KI-Antworten."
                 )
 
-            if st.button("Chat löschen", key="delete_current_chat"):
-                workspace.delete_chat(chat)
-
-                st.rerun()
-
+            confirm_chat(workspace, chat)
     else:
         empty_state(
             "Noch keine Gespräche",

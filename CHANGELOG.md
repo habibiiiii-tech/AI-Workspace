@@ -4,6 +4,14 @@ Der jüngste Entwicklungsstand steht oben. Die Historie unterscheidet Änderunge
 
 ## 1.2 – In Entwicklung
 
+### Im Entwicklungszweig umgesetzt · Etappe 1.2.2
+
+- Gemeinsame Bestätigung mit Zielname, Folgen und Abbruch für Projekte, Chats im Assistenten und Verlauf, Wissen und Recherche. Die Anfrage ist an den konkreten Eintrag gebunden.
+- Arbeitsdaten und persönliche Einstellungen getrennt. Das Löschen aller Arbeitsdaten erfordert zusätzlich die exakte Eingabe `LÖSCHEN`.
+- Pflichtfelder, Längen, eindeutige Projektnamen, Auswahllisten, Status und Projektzuordnungen in der Geschäftslogik geprüft. Bei Fehlern bleiben die Eingaben zur Korrektur verfügbar.
+- Archivierte Projekte sind für neue Wissenseinträge ebenso wie für neue Chats ausgeschlossen. Bestehende Verknüpfungen bleiben beim Archivieren erhalten.
+- Automatisierte Tests erweitert und [Bedienung](README.md) sowie [Prüfergebnisse](BERICHT_1.2.2.md) dokumentiert.
+
 ### Im Entwicklungszweig umgesetzt · Etappe 1.2.1
 
 - [Projektregeln](AGENTS.md) für Zusammenarbeit, Architektur, Daten und Qualität ergänzt.
@@ -13,7 +21,6 @@ Der jüngste Entwicklungsstand steht oben. Die Historie unterscheidet Änderunge
 
 ### Geplant und noch offen
 
-- Löschaktionen absichern, Archivregeln vereinheitlichen und den Umfang des Zurücksetzens verständlich machen.
 - Dauerhafte Speicherung, Sicherung, Wiederherstellung sowie Datenimport und -export vorbereiten. Die Wahl der Datenbank hängt vom Betriebsort ab.
 - Benutzerzuordnung und Rechte vor gemeinsamem Betrieb klären. KI-Anbieter, Dokumentensuche und automatische Recherche sind längerfristige Ziele ohne zugesagten Veröffentlichungstermin.
 

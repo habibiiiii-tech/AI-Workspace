@@ -1,7 +1,9 @@
 import streamlit as st
 
 from components.common import section_title
+from components.confirmation import confirm
 from config.settings import VERSION
+from services.validation import THEMES, ValidationError
 
 
 def render(workspace):
@@ -11,22 +13,32 @@ def render(workspace):
 
     tab1, tab2, tab3 = st.tabs(["Allgemein", "KI-Modelle", "System"])
 
+    if st.session_state.pop("refresh_preferences", False):
+        st.session_state.pop("edit_username", None)
+        st.session_state.pop("edit_theme", None)
+
     with tab1:
         st.subheader("Persönliche Einstellungen")
 
-        username = st.text_input("Benutzername", value=st.session_state.username)
+        username = st.text_input(
+            "Benutzername", value=st.session_state.username, key="edit_username"
+        )
 
         if username != st.session_state.username:
-            st.session_state.username = username
+            try:
+                workspace.set_username(username)
+            except ValidationError as error:
+                st.error(str(error))
 
         theme = st.selectbox(
             "Darstellung",
-            ["Hell", "Dunkel"],
-            index=["Hell", "Dunkel"].index(st.session_state.theme),
+            THEMES,
+            key="edit_theme",
+            index=THEMES.index(st.session_state.theme),
         )
 
         if theme != st.session_state.theme:
-            st.session_state.theme = theme
+            workspace.set_theme(theme)
             st.rerun()
 
     with tab2:
@@ -55,8 +67,24 @@ def render(workspace):
             "Streamlit-Sitzung gehalten. Sie sind noch nicht dauerhaft gespeichert."
         )
 
-        if st.button("Sitzungsdaten zurücksetzen"):
-            workspace.reset()
+        def reset_preferences():
+            workspace.reset_settings()
+            st.session_state.refresh_preferences = True
 
-            st.session_state.notice = "Sitzungsdaten zurückgesetzt."
-            st.rerun()
+        confirm(
+            "clear_work",
+            "Arbeitsdaten löschen",
+            "Alle Arbeitsdaten dieser Sitzung",
+            "Projekte, Chats mit Nachrichten, Wissenseinträge, Rechercheaufträge, Aktivitäten, Favoriten, gespeicherte Workflows, aktuelle Chatauswahl und Suche werden unwiderruflich gelöscht. Persönliche Einstellungen und feste Vorlagen bleiben erhalten.",
+            workspace.clear_work,
+            require_word=True,
+        )
+        confirm(
+            "reset_settings",
+            "Persönliche Einstellungen zurücksetzen",
+            "Persönliche Einstellungen dieser Sitzung",
+            "Benutzername, Darstellung und Modell werden auf Jost, Hell und Noch kein Modell verbunden zurückgesetzt. Alle Arbeitsdaten bleiben erhalten.",
+            reset_preferences,
+            final="Einstellungen zurücksetzen",
+            notice="Persönliche Einstellungen zurückgesetzt.",
+        )

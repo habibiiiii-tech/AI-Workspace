@@ -1,5 +1,7 @@
 import streamlit as st
 
+from services.validation import ValidationError
+
 
 def section_title(title, subtitle=None):
     st.title(title)
@@ -18,3 +20,14 @@ def empty_state(title, description):
     """,
         unsafe_allow_html=True,
     )
+
+
+def submit(action, notice, *args):
+    try:
+        action(*args)
+    except ValidationError as error:
+        st.error(str(error))
+        return
+    if notice:
+        st.session_state.notice = notice
+    st.rerun()

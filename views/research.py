@@ -1,6 +1,8 @@
 import streamlit as st
 
-from components.common import section_title
+from components.common import section_title, submit
+from components.confirmation import confirm
+from services.validation import RESEARCH_TYPES, STATUSES
 
 
 def render(workspace):
@@ -23,27 +25,19 @@ def render(workspace):
 
         research_type = st.selectbox(
             "Analyseart",
-            [
-                "Allgemeine Recherche",
-                "Unternehmensanalyse",
-                "Marktanalyse",
-                "Datenanalyse",
-                "Dokumentenanalyse",
-                "Vergleichsanalyse",
-            ],
+            RESEARCH_TYPES,
         )
 
-        submit = st.form_submit_button("Rechercheauftrag erstellen", type="primary")
+        submitted = st.form_submit_button("Rechercheauftrag erstellen", type="primary")
 
-        if submit:
-            if topic.strip():
-                workspace.create_research(topic, objective, research_type)
-
-                st.session_state.notice = "Rechercheauftrag erstellt."
-                st.rerun()
-
-            else:
-                st.error("Bitte gib ein Thema ein.")
+        if submitted:
+            submit(
+                workspace.create_research,
+                "Rechercheauftrag erstellt.",
+                topic,
+                objective,
+                research_type,
+            )
 
     st.divider()
 
@@ -59,15 +53,17 @@ def render(workspace):
 
             status = st.selectbox(
                 "Status",
-                ["Geplant", "In Bearbeitung", "Abgeschlossen"],
-                index=["Geplant", "In Bearbeitung", "Abgeschlossen"].index(
-                    task["status"]
-                ),
+                STATUSES,
+                index=STATUSES.index(task["status"]),
                 key="research_status_" + task["id"],
             )
 
             workspace.set_status(task, status)
 
-            if st.button("Auftrag löschen", key="research_delete_" + task["id"]):
-                workspace.delete_research(task)
-                st.rerun()
+            confirm(
+                "research_delete_" + task["id"],
+                "Auftrag löschen",
+                "Rechercheauftrag: " + task["topic"],
+                "Der Auftrag mit Fragestellung, Analyseart und Status wird unwiderruflich gelöscht.",
+                lambda task=task: workspace.delete_research(task),
+            )

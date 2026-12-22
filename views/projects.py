@@ -1,6 +1,8 @@
 import streamlit as st
 
-from components.common import section_title
+from components.common import section_title, submit
+from components.confirmation import confirm
+from services.validation import PROJECT_CATEGORIES
 
 
 def render(workspace):
@@ -20,31 +22,19 @@ def render(workspace):
 
         category = st.selectbox(
             "Kategorie",
-            [
-                "Allgemein",
-                "Investment",
-                "Beruf & Business",
-                "Lernen & Wissen",
-                "Technologie",
-                "Privat",
-                "Sonstiges",
-            ],
+            PROJECT_CATEGORIES,
         )
 
-        submit = st.form_submit_button("Projekt erstellen", type="primary")
+        submitted = st.form_submit_button("Projekt erstellen", type="primary")
 
-        if submit:
-            if any(
-                p["name"].casefold() == name.strip().casefold()
-                for p in workspace.projects
-            ):
-                st.error("Dieser Projektname ist bereits vergeben.")
-            elif name.strip():
-                workspace.create_project(name.strip(), description, category)
-                st.session_state.notice = "Projekt erfolgreich erstellt."
-                st.rerun()
-            else:
-                st.error("Bitte gib einen Projektnamen ein.")
+        if submitted:
+            submit(
+                workspace.create_project,
+                "Projekt erfolgreich erstellt.",
+                name,
+                description,
+                category,
+            )
 
     with tab1:
         search_project = st.text_input(
@@ -86,10 +76,13 @@ def render(workspace):
 
                         st.rerun()
 
-                    if st.button("Löschen", key="delete_" + project["id"]):
-                        workspace.delete_project(project)
-
-                        st.rerun()
+                    confirm(
+                        "delete_" + project["id"],
+                        "Löschen",
+                        "Projekt: " + project["name"],
+                        "Das Projekt wird unwiderruflich gelöscht. Chats und Wissenseinträge bleiben ohne Projektzuordnung erhalten.",
+                        lambda project=project: workspace.delete_project(project),
+                    )
 
         st.divider()
         st.subheader("Archivierte Projekte")

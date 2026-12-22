@@ -1,6 +1,8 @@
 import streamlit as st
 
-from components.common import section_title
+from components.common import section_title, submit
+from components.confirmation import confirm
+from services.validation import KNOWLEDGE_CATEGORIES
 
 
 def render(workspace):
@@ -16,39 +18,30 @@ def render(workspace):
 
         category = st.selectbox(
             "Kategorie",
-            [
-                "Allgemein",
-                "Investment",
-                "Beruf",
-                "Technologie",
-                "Lernen",
-                "Sonstiges",
-            ],
+            KNOWLEDGE_CATEGORIES,
         )
 
         content = st.text_area("Inhalt", height=180)
 
         project_names = {None: "Keinem Projekt zugeordnet"}
-        project_names.update({p["id"]: p["name"] for p in workspace.projects})
+        project_names.update({p["id"]: p["name"] for p in workspace.active_projects})
         project_id = st.selectbox(
             "Projektzuordnung",
             list(project_names),
             format_func=project_names.get,
         )
 
-        submit = st.form_submit_button("Wissen speichern", type="primary")
+        submitted = st.form_submit_button("Wissen speichern", type="primary")
 
-        if submit:
-            if title.strip() and content.strip():
-                workspace.save_knowledge(
-                    title, category, content, project_id, project_names[project_id]
-                )
-
-                st.session_state.notice = "Eintrag gespeichert."
-                st.rerun()
-
-            else:
-                st.error("Titel und Inhalt sind erforderlich.")
+        if submitted:
+            submit(
+                workspace.save_knowledge,
+                "Eintrag gespeichert.",
+                title,
+                category,
+                content,
+                project_id,
+            )
 
     with tab1:
         search_knowledge = st.text_input(
@@ -69,6 +62,10 @@ def render(workspace):
 
                 st.caption("Projekt: " + item["project"])
 
-                if st.button("Eintrag löschen", key="knowledge_delete_" + item["id"]):
-                    workspace.delete_knowledge(item)
-                    st.rerun()
+                confirm(
+                    "knowledge_delete_" + item["id"],
+                    "Eintrag löschen",
+                    "Wissenseintrag: " + item["title"],
+                    "Der Eintrag samt Inhalt wird unwiderruflich aus der Bibliothek und den gespeicherten Inhalten entfernt.",
+                    lambda item=item: workspace.delete_knowledge(item),
+                )

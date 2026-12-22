@@ -1,5 +1,6 @@
 import streamlit as st
 
+from components.confirmation import finish_page
 from components.sidebar import render_sidebar
 from config.settings import VERSION
 from config.theme import apply_design
@@ -42,7 +43,9 @@ apply_design()
 selected = render_sidebar(
     workspace, {name: label for name, (label, _) in PAGES.items()}
 )
+st.session_state.confirmation_visible = False
 PAGES[selected][1](workspace)
+finish_page()
 st.divider()
 
 left, right = st.columns([3, 1])

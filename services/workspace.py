@@ -1,6 +1,18 @@
 import uuid
 from datetime import datetime
 
+from services.session import PERSONAL_DEFAULTS, work_defaults
+from services.validation import (
+    KNOWLEDGE_CATEGORIES,
+    PROJECT_CATEGORIES,
+    RESEARCH_TYPES,
+    STATUSES,
+    THEMES,
+    ValidationError,
+    choice,
+    text,
+)
+
 
 def new_id():
     return str(uuid.uuid4())
@@ -28,21 +40,36 @@ class Workspace:
         self.state["research"].remove(task)
 
     def set_status(self, task, status):
-        task["status"] = status
+        task["status"] = choice("Status", status, STATUSES)
 
     def start_template(self, template):
+        prompt = text(
+            "Nachricht",
+            "Bitte unterstütze mich nach dieser Vorlage: " + template["description"],
+        )
         chat = self.create_chat(template["name"])
-        chat["messages"].append(
-            {
-                "role": "user",
-                "content": (
-                    "Bitte unterstütze mich nach dieser Vorlage: "
-                    + template["description"]
-                ),
-            }
+        chat["messages"].append({"role": "user", "content": prompt})
+
+    @property
+    def active_projects(self):
+        return [p for p in self.projects if not p["archived"]]
+
+    def project_name(self, project_id):
+        if project_id is None:
+            return "Keinem Projekt zugeordnet"
+        for project in self.active_projects:
+            if project["id"] == project_id:
+                return project["name"]
+        raise ValidationError(
+            "Das Projekt fehlt oder ist archiviert. Bitte wähle ein aktives Projekt."
         )
 
     def create_project(self, name, description, category):
+        name = text("Projektname", name, trim=True)
+        text("Projektbeschreibung", description, optional=True)
+        choice("Kategorie", category, PROJECT_CATEGORIES)
+        if any(p["name"].strip().casefold() == name.casefold() for p in self.projects):
+            raise ValidationError("Dieser Projektname ist bereits vergeben.")
         project = {
             "id": new_id(),
             "name": name,
@@ -57,6 +84,8 @@ class Workspace:
         self.add_activity(f"Projekt erstellt: {name}")
 
     def create_chat(self, title, project_id=None):
+        title = text("Chattitel", title, trim=True)
+        self.project_name(project_id)
         chat = {
             "id": new_id(),
             "title": title,
@@ -85,12 +114,13 @@ class Workspace:
         )
 
     def send_message(self, chat, prompt):
+        text("Nachricht", prompt)
         chat["messages"].append({"role": "user", "content": prompt})
 
         chat["updated"] = timestamp()
 
         if chat["title"] == "Neuer Chat":
-            chat["title"] = prompt[:50]
+            chat["title"] = prompt.strip()[:50].rstrip()
 
         self.add_activity("Nachricht im Chat: " + chat["title"])
 
@@ -114,14 +144,22 @@ class Workspace:
     def restore(self, project):
         project["archived"] = False
 
-    def save_knowledge(self, title, category, content, project_id, project_name):
+    def save_knowledge(self, title, category, content, project_id, project_name=None):
+        title = text("Titel", title, trim=True)
+        text("Inhalt", content)
+        choice("Kategorie", category, KNOWLEDGE_CATEGORIES)
+        actual_name = self.project_name(project_id)
+        if project_name is not None and actual_name != project_name:
+            raise ValidationError(
+                "Projektname und Projektzuordnung stimmen nicht überein."
+            )
         self.state["knowledge"].append(
             {
                 "id": new_id(),
                 "title": title,
                 "category": category,
                 "content": content,
-                "project": project_name,
+                "project": actual_name,
                 "project_id": project_id,
                 "created": timestamp(),
             }
@@ -130,6 +168,9 @@ class Workspace:
         self.add_activity("Wissen gespeichert: " + title)
 
     def create_research(self, topic, objective, research_type):
+        topic = text("Thema", topic, trim=True)
+        text("Fragestellung und Ziel", objective, optional=True)
+        choice("Analyseart", research_type, RESEARCH_TYPES)
         self.state["research"].append(
             {
                 "id": new_id(),
@@ -137,24 +178,25 @@ class Workspace:
                 "objective": objective,
                 "type": research_type,
                 "created": timestamp(),
-                "status": "Geplant",
+                "status": STATUSES[0],
             }
         )
 
         self.add_activity("Recherche geplant: " + topic)
 
-    def reset(self):
-        for key in [
-            "projects",
-            "chats",
-            "knowledge",
-            "research",
-            "activities",
-            "favorites",
-        ]:
-            self.state[key] = []
+    def set_username(self, name):
+        self.state["username"] = text("Benutzername", name, trim=True)
 
-        self.state["current_chat"] = None
+    def set_theme(self, theme):
+        self.state["theme"] = choice("Darstellung", theme, THEMES)
+
+    def reset_settings(self):
+        self.state.update(PERSONAL_DEFAULTS)
+
+    def clear_work(self, word):
+        if word != "LÖSCHEN":
+            raise ValidationError("Bitte gib exakt LÖSCHEN ein.")
+        self.state.update(work_defaults())
 
     @property
     def projects(self):
