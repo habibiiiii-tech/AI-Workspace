@@ -226,6 +226,10 @@ def create_chat(title, project_id=None):
     add_activity(f"Chat erstellt: {title}")
 
 
+def select_chat():
+    st.session_state.current_chat = st.session_state.chat_selector
+
+
 def get_chat(chat_id):
     for chat in st.session_state.chats:
         if chat["id"] == chat_id:
@@ -236,6 +240,13 @@ def get_chat(chat_id):
 # ============================================================
 # 4. SIDEBAR UND NAVIGATION
 # ============================================================
+
+# Streamlit erlaubt Änderungen am Widget-Zustand nur vor dem Rendern.
+if "next_page" in st.session_state:
+    st.session_state.nav = st.session_state.pop("next_page")
+
+if "notice" in st.session_state:
+    st.success(st.session_state.pop("notice"))
 
 with st.sidebar:
 
@@ -272,7 +283,7 @@ with st.sidebar:
 
     if st.button("＋ Neuer Chat", use_container_width=True):
         create_chat("Neuer Chat")
-        st.session_state.nav = "KI-Assistent"
+        st.session_state.next_page = "KI-Assistent"
         st.rerun()
 
     st.divider()
@@ -335,7 +346,7 @@ if selected == "Dashboard":
             st.caption("Neue Gespräche und Aufgaben starten.")
 
             if st.button("Chat öffnen", key="dash_chat", use_container_width=True):
-                st.session_state.nav = "KI-Assistent"
+                st.session_state.next_page = "KI-Assistent"
                 st.rerun()
 
     with col2:
@@ -344,7 +355,7 @@ if selected == "Dashboard":
             st.caption("Eigene Arbeitsbereiche organisieren.")
 
             if st.button("Projekte öffnen", key="dash_projects", use_container_width=True):
-                st.session_state.nav = "Meine Projekte"
+                st.session_state.next_page = "Meine Projekte"
                 st.rerun()
 
     with col3:
@@ -353,7 +364,7 @@ if selected == "Dashboard":
             st.caption("Neue Analysen vorbereiten.")
 
             if st.button("Recherche öffnen", key="dash_research", use_container_width=True):
-                st.session_state.nav = "Recherche & Analyse"
+                st.session_state.next_page = "Recherche & Analyse"
                 st.rerun()
 
     st.divider()
@@ -417,12 +428,15 @@ elif selected == "KI-Assistent":
     col1, col2 = st.columns([3, 1])
 
     with col1:
+        workspaces = {None: "Allgemeiner Chat"}
+        workspaces.update({
+            p["id"]: p["name"] for p in st.session_state.projects
+            if not p["archived"]
+        })
         selected_project = st.selectbox(
-            "Arbeitsbereich",
-            ["Allgemeiner Chat"] + [
-                p["name"] for p in st.session_state.projects
-                if not p["archived"]
-            ]
+            "Arbeitsbereich für neue Chats",
+            list(workspaces),
+            format_func=workspaces.get,
         )
 
     with col2:
@@ -441,7 +455,7 @@ elif selected == "KI-Assistent":
 
     with col1:
         if st.button("＋ Neuen Chat starten", use_container_width=True):
-            create_chat("Neuer Chat")
+            create_chat("Neuer Chat", selected_project)
             st.rerun()
 
     chats = st.session_state.chats
@@ -449,8 +463,8 @@ elif selected == "KI-Assistent":
     if chats:
 
         chat_options = {
-            c["id"]: c["title"]
-            for c in reversed(chats)
+            c["id"]: f'{i}. {c["title"]}'
+            for i, c in reversed(list(enumerate(chats, start=1)))
         }
 
         current_id = st.session_state.current_chat
@@ -458,12 +472,15 @@ elif selected == "KI-Assistent":
         if current_id not in chat_options:
             current_id = next(iter(chat_options))
 
+        if st.session_state.get("chat_selector") != current_id:
+            st.session_state.chat_selector = current_id
+
         selected_chat_id = st.selectbox(
             "Gespräch auswählen",
             list(chat_options.keys()),
             format_func=lambda x: chat_options[x],
-            index=list(chat_options.keys()).index(current_id),
-            key="chat_selector"
+            key="chat_selector",
+            on_change=select_chat,
         )
 
         st.session_state.current_chat = selected_chat_id
@@ -471,7 +488,11 @@ elif selected == "KI-Assistent":
         chat = get_chat(selected_chat_id)
 
         if chat:
-
+            project_name = next(
+                (p["name"] for p in st.session_state.projects
+                 if p["id"] == chat["project_id"]), "Allgemeiner Chat"
+            )
+            st.caption("Arbeitsbereich: " + project_name)
             st.divider()
 
             for message in chat["messages"]:
@@ -481,7 +502,7 @@ elif selected == "KI-Assistent":
 
             prompt = st.chat_input("Schreibe deine Nachricht ...")
 
-            if prompt:
+            if prompt and prompt.strip():
 
                 chat["messages"].append({
                     "role": "user",
@@ -562,9 +583,12 @@ elif selected == "Meine Projekte":
 
             if submit:
 
-                if name.strip():
+                if any(p["name"].casefold() == name.strip().casefold()
+                       for p in st.session_state.projects):
+                    st.error("Dieser Projektname ist bereits vergeben.")
+                elif name.strip():
                     create_project(name.strip(), description, category)
-                    st.success("Projekt erfolgreich erstellt.")
+                    st.session_state.notice = "Projekt erfolgreich erstellt."
                     st.rerun()
                 else:
                     st.error("Bitte gib einen Projektnamen ein.")
@@ -626,6 +650,13 @@ elif selected == "Meine Projekte":
                         key="delete_" + project["id"]
                     ):
                         st.session_state.projects.remove(project)
+                        for chat in st.session_state.chats:
+                            if chat["project_id"] == project["id"]:
+                                chat["project_id"] = None
+                        for item in st.session_state.knowledge:
+                            if item.get("project_id") == project["id"]:
+                                item["project_id"] = None
+                                item["project"] = "Keinem Projekt zugeordnet"
                         st.rerun()
 
         st.divider()
@@ -681,13 +712,14 @@ elif selected == "Wissensbibliothek":
                 height=180
             )
 
-            project_names = ["Keinem Projekt zugeordnet"] + [
-                p["name"] for p in st.session_state.projects
-            ]
-
-            project = st.selectbox(
+            project_names = {None: "Keinem Projekt zugeordnet"}
+            project_names.update({
+                p["id"]: p["name"] for p in st.session_state.projects
+            })
+            project_id = st.selectbox(
                 "Projektzuordnung",
-                project_names
+                list(project_names),
+                format_func=project_names.get,
             )
 
             submit = st.form_submit_button(
@@ -704,13 +736,14 @@ elif selected == "Wissensbibliothek":
                         "title": title,
                         "category": category,
                         "content": content,
-                        "project": project,
+                        "project": project_names[project_id],
+                        "project_id": project_id,
                         "created": timestamp(),
                     })
 
                     add_activity("Wissen gespeichert: " + title)
 
-                    st.success("Eintrag gespeichert.")
+                    st.session_state.notice = "Eintrag gespeichert."
                     st.rerun()
 
                 else:
@@ -808,7 +841,7 @@ elif selected == "Recherche & Analyse":
 
                 add_activity("Recherche geplant: " + topic)
 
-                st.success("Rechercheauftrag erstellt.")
+                st.session_state.notice = "Rechercheauftrag erstellt."
                 st.rerun()
 
             else:
@@ -890,7 +923,7 @@ elif selected == "Verlauf":
                     key="open_chat_" + chat["id"]
                 ):
                     st.session_state.current_chat = chat["id"]
-                    st.session_state.nav = "KI-Assistent"
+                    st.session_state.next_page = "KI-Assistent"
                     st.rerun()
 
             with col2:
@@ -900,6 +933,8 @@ elif selected == "Verlauf":
                     key="history_delete_" + chat["id"]
                 ):
                     st.session_state.chats.remove(chat)
+                    if st.session_state.current_chat == chat["id"]:
+                        st.session_state.current_chat = None
                     st.rerun()
 
 
@@ -1005,7 +1040,7 @@ elif selected == "Vorlagen & Workflows":
                     )
                 })
 
-                st.session_state.nav = "KI-Assistent"
+                st.session_state.next_page = "KI-Assistent"
                 st.rerun()
 
 
@@ -1099,7 +1134,7 @@ elif selected == "Einstellungen":
 
             st.session_state.current_chat = None
 
-            st.success("Sitzungsdaten zurückgesetzt.")
+            st.session_state.notice = "Sitzungsdaten zurückgesetzt."
             st.rerun()
 
 
