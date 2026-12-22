@@ -142,44 +142,83 @@ if page == "KI-Assistent":
         with st.chat_message("assistant"):
             st.markdown(antwort)
 
-
 # ==========================================
 # SEITE 2: PROJEKTE
 # ==========================================
 
 elif page == "Meine Projekte":
 
-    st.title("Meine Projekte")
-    st.write("Hier verwaltest du deine eigenen KI-Arbeitsbereiche.")
+    if "active_project" not in st.session_state:
+        st.session_state.active_project = None
 
-    for project in st.session_state.projects:
-        with st.container(border=True):
-            st.subheader(project)
-            st.caption("Projektbereich – weitere Funktionen folgen.")
+    # Einzelnes Projekt öffnen
+    if st.session_state.active_project:
 
-    st.divider()
+        if st.button("← Zurück zu meinen Projekten"):
+            st.session_state.active_project = None
+            st.rerun()
 
-    st.subheader("Neues Projekt erstellen")
+        st.title(st.session_state.active_project)
 
-    new_project = st.text_input(
-        "Projektname",
-        placeholder="Zum Beispiel: Ernährungsanalyse"
-    )
+        st.caption("Dein persönlicher Arbeitsbereich")
 
-    if st.button("Projekt hinzufügen"):
+        st.divider()
 
-        if new_project.strip():
+        st.subheader("Projektübersicht")
 
-            if new_project not in st.session_state.projects:
-                st.session_state.projects.append(new_project)
-                st.success("Projekt wurde hinzugefügt!")
-                st.rerun()
+        st.info(
+            "Hier entstehen später dein eigener KI-Chat, "
+            "gespeicherte Analysen und Dokumente."
+        )
+
+        st.subheader("Was möchtest du bearbeiten?")
+
+        st.write("Weitere Projektfunktionen folgen.")
+
+    # Projektübersicht anzeigen
+    else:
+
+        st.title("Meine Projekte")
+        st.write("Hier verwaltest du deine eigenen KI-Arbeitsbereiche.")
+
+        for nummer, project in enumerate(st.session_state.projects):
+
+            with st.container(border=True):
+
+                col1, col2 = st.columns([4, 1])
+
+                with col1:
+                    st.subheader(project)
+
+                with col2:
+                    if st.button("Öffnen", key=f"open_{nummer}"):
+                        st.session_state.active_project = project
+                        st.rerun()
+
+        st.divider()
+
+        st.subheader("Neues Projekt erstellen")
+
+        new_project = st.text_input(
+            "Projektname",
+            placeholder="Zum Beispiel: Ernährungsanalyse"
+        )
+
+        if st.button("Projekt hinzufügen"):
+
+            if new_project.strip():
+
+                if new_project not in st.session_state.projects:
+                    st.session_state.projects.append(new_project)
+                    st.success("Projekt wurde hinzugefügt!")
+                    st.rerun()
+
+                else:
+                    st.warning("Dieses Projekt existiert bereits.")
 
             else:
-                st.warning("Dieses Projekt existiert bereits.")
+                st.warning("Bitte gib einen Projektnamen ein.")
 
-        else:
-            st.warning("Bitte gib einen Projektnamen ein.")
 
 
 # ==========================================
