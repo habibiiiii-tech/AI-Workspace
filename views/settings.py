@@ -1,5 +1,6 @@
 import streamlit as st
 
+from components.backup import render_backup
 from components.common import section_title
 from components.confirmation import confirm
 from config.settings import VERSION
@@ -11,7 +12,9 @@ def render(workspace):
         "Einstellungen", "Verwalte die grundlegende Konfiguration deiner Plattform."
     )
 
-    tab1, tab2, tab3 = st.tabs(["Allgemein", "KI-Modelle", "System"])
+    tab1, tab2, tab3, tab4 = st.tabs(
+        ["Allgemein", "KI-Modelle", "System", "Datensicherung"]
+    )
 
     if st.session_state.pop("refresh_preferences", False):
         st.session_state.pop("edit_username", None)
@@ -88,3 +91,6 @@ def render(workspace):
             final="Einstellungen zurücksetzen",
             notice="Persönliche Einstellungen zurückgesetzt.",
         )
+
+    with tab4:
+        render_backup()

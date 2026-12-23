@@ -2,7 +2,7 @@
 
 AI Workspace ist ein persönlicher Arbeitsbereich für Projekte, Gespräche, Notizen und Rechercheaufträge. Die Oberfläche läuft mit Streamlit im Browser.
 
-**Produktivstand 1.1 · Version 1.2 in Entwicklung** auf `feature/workspace-1.2`. Etappe 1.2.2 ergänzt Löschschutz und Eingabeprüfung im Entwicklungszweig. Die Anwendung zeigt weiterhin 1.1 an.
+**Produktivstand 1.1 · Version 1.2 in Entwicklung** auf `feature/workspace-1.2`. Etappe 1.2.3 ergänzt manuelle JSON-Sicherungen im Entwicklungszweig. Die Anwendung zeigt weiterhin 1.1 an.
 
 **Daten bleiben nur in der aktuellen Sitzung.** Beim Neuladen, bei einem Sitzungswechsel oder Serverneustart können alle Inhalte verloren gehen. Verwende für Tests Beispieldaten und sichere wichtige Texte separat. Es gibt keine Datenbank, automatische Sicherung oder dauerhafte Benutzerkonten. Der einstellbare Benutzername dient keiner Anmeldung.
 
@@ -18,9 +18,34 @@ AI Workspace ist ein persönlicher Arbeitsbereich für Projekte, Gespräche, Not
 | Verlauf | Chattitel durchsuchen, Gespräche öffnen oder löschen |
 | Gespeicherte Inhalte | Favorisierte Projekte und gespeichertes Wissen ansehen |
 | Vorlagen & Workflows | Mit einer von fünf Vorlagen einen Chat beginnen |
-| Einstellungen | Benutzername und Design wählen, Systeminformationen lesen, Arbeitsdaten löschen oder Einstellungen zurücksetzen |
+| Einstellungen | Benutzername und Design wählen, Systeminformationen lesen, Arbeitsdaten löschen, Einstellungen zurücksetzen und Sicherungen verwalten |
 
 KI-Antworten und automatische Internetrecherche sind noch nicht angebunden.
+
+## Datensicherung
+
+1. Öffne **Einstellungen → Datensicherung → Sicherung erstellen** und klicke auf **Aktuelle Sicherung herunterladen**. Bewahre die Datei außerhalb des Projektordners auf. Der Dateiname folgt dem Muster `AI-Workspace-JJJJMMTT-HHMMSSZ.json` in UTC.
+2. Lade vor einer Wiederherstellung zuerst den aktuellen Stand herunter. Wähle unter **Sicherung wiederherstellen** eine vertrauenswürdige JSON-Datei. Vergleiche Datum, Anwendungsversion und Datensatzanzahlen mit der aktuellen Sitzung. Gleiche Anzahlen bedeuten nicht automatisch gleiche Inhalte.
+3. **Abbrechen** verwirft die Auswahl. Ein Dateiwechsel erfordert eine neue Bestätigung. Für die vollständige Ersetzung gib exakt `WIEDERHERSTELLEN` ein und klicke auf **Alle Daten und Einstellungen ersetzen**. Auch eine leere Sicherung ersetzt alle bisherigen Inhalte. Eine Zusammenführung oder automatische Rücknahme gibt es nicht.
+
+**Datenschutz.** Der Download ist manuell. JSON ist unverschlüsselt und kann persönliche Daten enthalten. Bewahre Dateien zugriffsgeschützt auf und teile sie nicht über Git. Schlüssel aus Konfiguration, fremde Sitzungsfelder, Widget-Zustände, Suchtext und aktuelle Chatauswahl werden nicht exportiert. In Nachrichten oder Notizen eingetragene Geheimnisse bleiben als Freitext enthalten. Der Upload wird vom Streamlit-Server verarbeitet. Die Anwendung legt keine dauerhafte Datenbank an.
+
+### JSON-Format 1
+
+[services/backup.py](services/backup.py) verarbeitet höchstens **10 MiB (10.485.760 Byte)** pro Datei, einschließlich Metadaten, in UTF-8. Die Obergrenze gilt in beide Richtungen. Ist der aktuelle Stand nicht sicher exportierbar, bleibt die Wiederherstellung in dieser Sitzung gesperrt. Sichere in diesem Fall wichtige Inhalte separat, bevor du die Sitzung verlässt.
+
+| Pflichtfeld | Inhalt |
+|---|---|
+| `format` | `ai-workspace-backup` |
+| `format_version` | Ganzzahl 1. Andere Versionen erfordern eine eigene Prüfung oder Migration. |
+| `app_version` | Angezeigte Anwendungsversion, derzeit 1.1 |
+| `created_at` | ISO-8601-Zeitpunkt mit Sekunden und Zeitzonenoffset |
+| `data` | Listen `projects`, `chats` mit `messages`, `knowledge`, `research`, `activities`, `workflows`, `favorites` und Objekt `settings` mit `username`, `theme`, `model` |
+| `counts` | Anzahl je Liste, Nachrichten und drei Einstellungswerte. `total` summiert diese Werte. `archived` und `project_favorites` sind Teilmengen der Projekte und zählen nicht doppelt. |
+
+Die Feldlisten in `FIELDS` beschreiben die einzelnen Datensätze. Projekt- und Chatfavoriten sind Wahrheitswerte im jeweiligen Objekt. Bestehende UUIDs, Archivverknüpfungen, Reihenfolge und lokale Zeitstempel im Format TT.MM.JJJJ HH:MM bleiben erhalten. Aktivitäten erlauben bis zu 1.000 Zeichen. Die vorbereiteten separaten Listen für Workflows und Favoriten unterstützen bisher nur Textbezeichnungen bis 150 Zeichen. Feste Vorlagen gehören zum Programm. Nachrichten enthalten Rolle (`user` oder `assistant`) und Inhalt. Als Modell gilt der bisherige Platzhalter.
+
+Der Import akzeptiert nur vollständige, bekannte Felder und überprüft auch Typen, Längen, Status, Projektbezüge und Zählwerte. Doppelte JSON-Schlüssel, doppelte IDs und doppelte Projektnamen sind unzulässig. Diese Prüfungen belegen nicht die Herkunft einer Datei. Die [Oberfläche](components/backup.py) zeigt die Vorschau und bindet die Bestätigung an den konkreten Upload.
 
 ## Löschen und Zurücksetzen im Entwicklungszweig
 
@@ -146,6 +171,6 @@ Diese Kombination wurde unter Python 3.12.3 geprüft. Die festen direkten Versio
 
 ## Geplante Erweiterungen
 
-Für dauerhafte Daten sind getrennte Lese- und Schreibzugriffe, Sicherung und Wiederherstellung vorgesehen. Vor einer gemeinsamen Datenbank müssen Eigentümer und Berechtigungen feststehen. Navigation und aktuelle Auswahl können in der Sitzung bleiben.
+Eine dauerhafte Datenbank bleibt ein späteres Ziel. Vor einer gemeinsamen Datenbank müssen Eigentümer und Berechtigungen feststehen. Navigation und aktuelle Auswahl können in der Sitzung bleiben.
 
 Langfristig soll ein gemeinsamer Dienst verschiedene KI-Anbieter einbinden. Nach dem Speichern einer Nachricht könnte er freigegebenen Kontext an das gewählte Modell senden. Dokumentensuche mit Quellen, automatische Recherche und eigene Workflows sind weitere Ziele. Die [Analyse zu Version 1.1](ANALYSE.md) beschreibt Risiken, Prioritäten und einen möglichen Ausbauplan.

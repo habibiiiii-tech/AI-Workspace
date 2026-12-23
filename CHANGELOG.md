@@ -4,6 +4,12 @@ Der jüngste Entwicklungsstand steht oben. Die Historie unterscheidet Änderunge
 
 ## 1.2 – In Entwicklung
 
+### Im Entwicklungszweig umgesetzt · Etappe 1.2.3
+
+- Manueller UTF-8-JSON-Download mit Formatversion, Zeitstempel, Anwendungsversion und Zählwerten in den Einstellungen.
+- Vollständige Wiederherstellung mit Vergleich, Abbruch, Warnung und dateigebundenem Bestätigungswort. Gemeinsame Prüfung für Export und Import bis 10 MiB.
+- Rundlauf, Fehlerfälle und Sitzungswechsel mit isolierten Daten geprüft. Siehe [Abschlussbericht](BERICHT_1.2.3.md).
+
 ### Im Entwicklungszweig umgesetzt · Etappe 1.2.2
 
 - Gemeinsame Bestätigung mit Zielname, Folgen und Abbruch für Projekte, Chats im Assistenten und Verlauf, Wissen und Recherche. Die Anfrage ist an den konkreten Eintrag gebunden.
@@ -21,7 +27,7 @@ Der jüngste Entwicklungsstand steht oben. Die Historie unterscheidet Änderunge
 
 ### Geplant und noch offen
 
-- Dauerhafte Speicherung, Sicherung, Wiederherstellung sowie Datenimport und -export vorbereiten. Die Wahl der Datenbank hängt vom Betriebsort ab.
+- Dauerhafte Speicherung und automatische Sicherungen vorbereiten. Die Wahl der Datenbank hängt vom Betriebsort ab.
 - Benutzerzuordnung und Rechte vor gemeinsamem Betrieb klären. KI-Anbieter, Dokumentensuche und automatische Recherche sind längerfristige Ziele ohne zugesagten Veröffentlichungstermin.
 
 ## 1.1 – Modularisierung und Architektur
