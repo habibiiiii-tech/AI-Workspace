@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime
 
 from services.session import PERSONAL_DEFAULTS, work_defaults
+from services.transactions import atomic, replace_values, require_member
 from services.validation import (
     KNOWLEDGE_CATEGORIES,
     PROJECT_CATEGORIES,
@@ -28,20 +29,26 @@ class Workspace:
     def __init__(self, state):
         self.state = state
 
+    @atomic
     def delete_chat(self, chat):
+        require_member(self.chats, chat)
         self.state["chats"].remove(chat)
         if self.state["current_chat"] == chat["id"]:
             self.state["current_chat"] = None
 
     def delete_knowledge(self, item):
+        require_member(self.knowledge, item)
         self.state["knowledge"].remove(item)
 
     def delete_research(self, task):
+        require_member(self.research, task)
         self.state["research"].remove(task)
 
     def set_status(self, task, status):
+        require_member(self.research, task)
         task["status"] = choice("Status", status, STATUSES)
 
+    @atomic
     def start_template(self, template):
         prompt = text(
             "Nachricht",
@@ -64,6 +71,7 @@ class Workspace:
             "Das Projekt fehlt oder ist archiviert. Bitte wähle ein aktives Projekt."
         )
 
+    @atomic
     def create_project(self, name, description, category):
         name = text("Projektname", name, trim=True)
         text("Projektbeschreibung", description, optional=True)
@@ -83,6 +91,7 @@ class Workspace:
         self.state["projects"].append(project)
         self.add_activity(f"Projekt erstellt: {name}")
 
+    @atomic
     def create_chat(self, title, project_id=None):
         title = text("Chattitel", title, trim=True)
         self.project_name(project_id)
@@ -113,7 +122,9 @@ class Workspace:
             0, {"description": description, "date": timestamp()}
         )
 
+    @atomic
     def send_message(self, chat, prompt):
+        require_member(self.chats, chat)
         text("Nachricht", prompt)
         chat["messages"].append({"role": "user", "content": prompt})
 
@@ -124,7 +135,9 @@ class Workspace:
 
         self.add_activity("Nachricht im Chat: " + chat["title"])
 
+    @atomic
     def delete_project(self, project):
+        require_member(self.projects, project)
         self.state["projects"].remove(project)
         for chat in self.state["chats"]:
             if chat["project_id"] == project["id"]:
@@ -135,15 +148,22 @@ class Workspace:
                 item["project"] = "Keinem Projekt zugeordnet"
 
     def toggle_favorite(self, project):
+        require_member(self.projects, project)
         project["favorite"] = not project["favorite"]
 
+    @atomic
     def archive(self, project):
+        require_member(self.projects, project)
+        if project["archived"]:
+            return
         project["archived"] = True
         self.add_activity("Projekt archiviert: " + project["name"])
 
     def restore(self, project):
+        require_member(self.projects, project)
         project["archived"] = False
 
+    @atomic
     def save_knowledge(self, title, category, content, project_id, project_name=None):
         title = text("Titel", title, trim=True)
         text("Inhalt", content)
@@ -167,6 +187,7 @@ class Workspace:
 
         self.add_activity("Wissen gespeichert: " + title)
 
+    @atomic
     def create_research(self, topic, objective, research_type):
         topic = text("Thema", topic, trim=True)
         text("Fragestellung und Ziel", objective, optional=True)
@@ -191,12 +212,12 @@ class Workspace:
         self.state["theme"] = choice("Darstellung", theme, THEMES)
 
     def reset_settings(self):
-        self.state.update(PERSONAL_DEFAULTS)
+        replace_values(self.state, PERSONAL_DEFAULTS)
 
     def clear_work(self, word):
         if word != "LÖSCHEN":
             raise ValidationError("Bitte gib exakt LÖSCHEN ein.")
-        self.state.update(work_defaults())
+        replace_values(self.state, work_defaults())
 
     @property
     def projects(self):

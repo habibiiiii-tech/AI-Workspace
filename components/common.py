@@ -1,6 +1,6 @@
 import streamlit as st
 
-from services.validation import ValidationError
+from components.feedback import attempt
 
 
 def section_title(title, subtitle=None):
@@ -23,10 +23,8 @@ def empty_state(title, description):
 
 
 def submit(action, notice, *args):
-    try:
-        action(*args)
-    except ValidationError as error:
-        st.error(str(error))
+    ok, _ = attempt(action, *args)
+    if not ok:
         return
     if notice:
         st.session_state.notice = notice

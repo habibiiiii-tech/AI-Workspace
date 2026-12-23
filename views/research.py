@@ -51,14 +51,18 @@ def render(workspace):
 
             st.write(task["objective"])
 
+            key = "research_status_" + task["id"]
+            if key in st.session_state and st.session_state[key] not in STATUSES:
+                st.session_state.pop(key)
             status = st.selectbox(
                 "Status",
                 STATUSES,
                 index=STATUSES.index(task["status"]),
-                key="research_status_" + task["id"],
+                key=key,
             )
 
-            workspace.set_status(task, status)
+            if status != task["status"]:
+                workspace.set_status(task, status)
 
             confirm(
                 "research_delete_" + task["id"],

@@ -1,10 +1,10 @@
+from components.feedback import attempt
+
 """Pro Sitzung ist genau eine Bestätigung für genau ein Ziel offen."""
 
 from uuid import uuid4
 
 import streamlit as st
-
-from services.validation import ValidationError
 
 
 def _open(target):
@@ -45,13 +45,8 @@ def confirm(
             st.session_state.pop("pending_action")
             st.rerun()
         if st.button(final, key="confirm_" + token, type="primary"):
-            try:
-                if require_word:
-                    action(word)
-                else:
-                    action()
-            except ValidationError as error:
-                st.error(str(error))
+            ok, _ = attempt(action, word) if require_word else attempt(action)
+            if not ok:
                 return
             st.session_state.pop("pending_action")
             st.session_state.notice = notice

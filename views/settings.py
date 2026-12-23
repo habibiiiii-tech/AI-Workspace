@@ -3,8 +3,9 @@ import streamlit as st
 from components.backup import render_backup
 from components.common import section_title
 from components.confirmation import confirm
+from components.feedback import attempt
 from config.settings import VERSION
-from services.validation import THEMES, ValidationError
+from services.validation import THEMES
 
 
 def render(workspace):
@@ -28,10 +29,7 @@ def render(workspace):
         )
 
         if username != st.session_state.username:
-            try:
-                workspace.set_username(username)
-            except ValidationError as error:
-                st.error(str(error))
+            attempt(workspace.set_username, username)
 
         theme = st.selectbox(
             "Darstellung",

@@ -2,6 +2,7 @@
 
 import streamlit as st
 
+from components.feedback import attempt
 from services.backup import (
     MAX_BYTES,
     export_backup,
@@ -9,7 +10,6 @@ from services.backup import (
     read_backup,
     restore_backup,
 )
-from services.validation import ValidationError
 
 LABELS = {
     "projects": "Projekte",
@@ -47,10 +47,8 @@ def _restore(current):
     if st.button("Abbrechen", key="cancel_backup"):
         _close_upload()
     raw = upload.getvalue()
-    try:
-        doc = read_backup(raw)
-    except ValidationError as error:
-        st.error(str(error))
+    ok, doc = attempt(read_backup, raw)
+    if not ok:
         return
     digest = fingerprint(raw)
     st.text(f"Erstellt am {doc['created_at']} · Anwendungsversion {doc['app_version']}")
@@ -70,10 +68,8 @@ def _restore(current):
     if st.button(
         "Alle Daten und Einstellungen ersetzen", key="restore_" + token, type="primary"
     ):
-        try:
-            restore_backup(st.session_state, raw, digest, word)
-        except ValidationError as error:
-            st.error(str(error))
+        ok, _ = attempt(restore_backup, st.session_state, raw, digest, word)
+        if not ok:
             return
         st.session_state.refresh_preferences = True
         for key in ("pending_action", "rejected_message", "chat_selector"):
@@ -87,13 +83,11 @@ def render_backup():
     st.caption(
         "Lade die aktuelle Sitzung manuell herunter. Beim Neuladen können Daten verloren gehen."
     )
-    try:
-        filename, raw = export_backup(st.session_state)
-    except ValidationError as error:
-        st.error(
-            f"Keine Sicherung möglich. {error} Die Wiederherstellung bleibt zum Schutz deiner Daten gesperrt."
-        )
+    ok, result = attempt(export_backup, st.session_state)
+    if not ok:
+        st.warning("Die Wiederherstellung bleibt zum Schutz deiner Daten gesperrt.")
     else:
+        filename, raw = result
         st.download_button(
             "Aktuelle Sicherung herunterladen",
             raw,

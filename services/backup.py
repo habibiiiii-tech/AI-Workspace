@@ -7,7 +7,9 @@ from hashlib import sha256
 from uuid import UUID
 
 from config.settings import VERSION
+from services.errors import DataError
 from services.session import PERSONAL_DEFAULTS, work_defaults
+from services.transactions import replace_values
 from services.validation import (
     KNOWLEDGE_CATEGORIES,
     PROJECT_CATEGORIES,
@@ -35,7 +37,7 @@ SETTINGS = ("username", "theme", "model")
 
 def _require(ok, message):
     if not ok:
-        raise ValidationError(message)
+        raise DataError(message)
 
 
 def _fields(obj, keys):
@@ -59,7 +61,7 @@ def _date(value):
     try:
         date = datetime.strptime(value, fmt)
     except ValueError:
-        raise ValidationError("Ungültiger Zeitstempel.") from None
+        raise DataError("Ungültiger Zeitstempel.") from None
     _require(date.strftime(fmt) == value, "Ungültiger Zeitstempel.")
     return date
 
@@ -71,7 +73,7 @@ def _title(field, value):
     )
 
 
-def _check_data(data):
+def validate_data(data):
     _fields(data, (*LISTS, "settings"))
     prefs = data["settings"]
     _fields(prefs, SETTINGS)
@@ -98,7 +100,7 @@ def _check_data(data):
             try:
                 parsed = UUID(uid)
             except ValueError:
-                raise ValidationError("Ungültige ID.") from None
+                raise DataError("Ungültige ID.") from None
             _require(
                 str(parsed) == uid and parsed.version == 4 and uid not in ids,
                 "Ungültige oder doppelte ID.",
@@ -181,7 +183,7 @@ def read_backup(raw):
     except ValidationError:
         raise
     except (ValueError, RecursionError, OverflowError):
-        raise ValidationError("Die Datei enthält kein gültiges UTF-8-JSON.") from None
+        raise DataError("Die Datei enthält kein gültiges UTF-8-JSON.") from None
     _fields(
         doc, ("format", "format_version", "app_version", "created_at", "counts", "data")
     )
@@ -208,8 +210,11 @@ def read_backup(raw):
     try:
         datetime.fromisoformat(stamp)
     except ValueError:
-        raise ValidationError("Ungültige Erstellungszeit.") from None
-    _check_data(doc["data"])
+        raise DataError("Ungültige Erstellungszeit.") from None
+    try:
+        validate_data(doc["data"])
+    except ValidationError as error:
+        raise DataError(str(error)) from error
     expected = counts(doc["data"])
     _fields(doc["counts"], expected)
     _require(
@@ -237,7 +242,7 @@ def export_backup(state):
         for name in ("workflows", "favorites"):
             data[name] = state[name]
         data["settings"] = {key: state[key] for key in SETTINGS}
-        _check_data(data)
+        validate_data(data)
         doc = {
             "format": FORMAT,
             "format_version": FORMAT_VERSION,
@@ -250,7 +255,7 @@ def export_backup(state):
     except ValidationError:
         raise
     except (KeyError, TypeError, ValueError, RecursionError):
-        raise ValidationError(
+        raise DataError(
             "Die aktuellen Arbeitsdaten sind unvollständig oder ungültig."
         ) from None
     read_backup(raw)
@@ -263,7 +268,8 @@ def fingerprint(raw):
 
 def restore_backup(state, raw, preview_id, word):
     """Erst vollständig prüfen, danach vorbereitete Werte gemeinsam anwenden."""
-    _require(word == "WIEDERHERSTELLEN", "Bitte gib exakt WIEDERHERSTELLEN ein.")
+    if word != "WIEDERHERSTELLEN":
+        raise ValidationError("Bitte gib exakt WIEDERHERSTELLEN ein.")
     data = read_backup(raw)["data"]
     _require(
         fingerprint(raw) == preview_id,
@@ -271,10 +277,4 @@ def restore_backup(state, raw, preview_id, word):
     )
     settings = data.pop("settings")
     replacement = {**work_defaults(), **data, **settings}
-    previous = {k: state[k] for k in replacement}
-    try:
-        state.update(replacement)
-    except Exception:
-        for key, value in previous.items():
-            state[key] = value
-        raise
+    replace_values(state, replacement)

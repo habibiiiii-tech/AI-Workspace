@@ -4,6 +4,13 @@ Der jüngste Entwicklungsstand steht oben. Die Historie unterscheidet Änderunge
 
 ## 1.2 – In Entwicklung
 
+### Im Entwicklungszweig umgesetzt · Etappe 1.2.4
+
+- Deutsche Hinweise für Eingabe-, Daten-, Sitzungs- und technische Fehler vereinheitlicht. Technische Diagnosen ohne Ausnahmeinhalt und mit Wiederholungsschutz ergänzt.
+- Sitzung vor der Darstellung prüfen, ungültige Auswahlwerte abfangen und veraltete Verweise beim Schreiben ablehnen.
+- Mehrstufige Änderungen bei Fehlern zurücknehmen und dieselbe Rücknahme für Wiederherstellung und Zurücksetzen verwenden.
+- [Stabilitätstests](tests/test_stability.py) und [Abschlussbericht](BERICHT_1.2.4.md) ergänzt.
+
 ### Im Entwicklungszweig umgesetzt · Etappe 1.2.3
 
 - Manueller UTF-8-JSON-Download mit Formatversion, Zeitstempel, Anwendungsversion und Zählwerten in den Einstellungen.

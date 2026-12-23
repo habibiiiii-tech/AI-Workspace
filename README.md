@@ -2,7 +2,7 @@
 
 AI Workspace ist ein persönlicher Arbeitsbereich für Projekte, Gespräche, Notizen und Rechercheaufträge. Die Oberfläche läuft mit Streamlit im Browser.
 
-**Produktivstand 1.1 · Version 1.2 in Entwicklung** auf `feature/workspace-1.2`. Etappe 1.2.3 ergänzt manuelle JSON-Sicherungen im Entwicklungszweig. Die Anwendung zeigt weiterhin 1.1 an.
+**Produktivstand 1.1 · Version 1.2 in Entwicklung** auf `feature/workspace-1.2`. Etappe 1.2.4 verbessert Fehlerbehandlung und Stabilität im Entwicklungszweig. Die Anwendung zeigt weiterhin 1.1 an.
 
 **Daten bleiben nur in der aktuellen Sitzung.** Beim Neuladen, bei einem Sitzungswechsel oder Serverneustart können alle Inhalte verloren gehen. Verwende für Tests Beispieldaten und sichere wichtige Texte separat. Es gibt keine Datenbank, automatische Sicherung oder dauerhafte Benutzerkonten. Der einstellbare Benutzername dient keiner Anmeldung.
 
@@ -21,6 +21,15 @@ AI Workspace ist ein persönlicher Arbeitsbereich für Projekte, Gespräche, Not
 | Einstellungen | Benutzername und Design wählen, Systeminformationen lesen, Arbeitsdaten löschen, Einstellungen zurücksetzen und Sicherungen verwalten |
 
 KI-Antworten und automatische Internetrecherche sind noch nicht angebunden.
+
+## Umgang mit Fehlern
+
+- **Eingabe:** Korrigiere das angegebene Feld und sende das Formular erneut ab. Abgewiesene Chatnachrichten erscheinen wieder im Eingabefeld.
+- **Sicherungsdaten:** Bei einer abgewiesenen Datei prüfe die Dateiauswahl und verwende eine gültige Sicherung. Die bisherigen Arbeitsdaten bleiben erhalten.
+- **Sitzung:** Fehlende Schlüssel werden ergänzt. Veraltete Auswahlen und unbekannte Navigationsziele können zurückgesetzt werden. Sind gespeicherte Inhalte oder Verknüpfungen beschädigt, unterbricht die Anwendung den Seitenaufbau. Lass den Tab offen. „Ansicht erneut prüfen“ startet eine neue Prüfung ohne Wiederholung der letzten Schreibaktion. Falls der Fehler bleibt, öffne für die Wiederherstellung einer bekannten Sicherung eine separate Sitzung. Neuladen kann ungesicherte Inhalte kosten.
+- **Technik:** Prüfe den sichtbaren Stand vor einem weiteren Klick. Die Anwendung wiederholt Schreibvorgänge nicht selbstständig. Bei wiederholten Fehlern teile nur den betroffenen Bereich und die Schritte zur Reproduktion mit.
+
+Die Anwendungsdiagnose verwendet den Python-Logger `ai_workspace`. Warnungen betreffen Daten und Sitzung, Fehler technische Ausnahmen. Protokolliert werden Kategorie und Programmstelle. Die Anwendung schreibt keine Logdateien. Gleiche Meldungen an derselben Stelle werden bei direkt aufeinanderfolgenden Seitenläufen unterdrückt. Eine Sicherung bleibt auch mit diesen Schutzmaßnahmen wichtig.
 
 ## Datensicherung
 

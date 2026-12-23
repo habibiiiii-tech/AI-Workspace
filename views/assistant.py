@@ -2,11 +2,11 @@ import streamlit as st
 
 from components.common import empty_state, section_title, submit
 from components.confirmation import confirm_chat
-from services.validation import ValidationError
+from services.errors import describe
 
 
 def select_chat():
-    st.session_state.current_chat = st.session_state.chat_selector
+    st.session_state.current_chat = st.session_state.get("chat_selector")
 
 
 def render(workspace):
@@ -93,8 +93,12 @@ def render(workspace):
             if prompt is not None:
                 try:
                     workspace.send_message(chat, prompt)
-                except ValidationError as error:
-                    st.session_state.rejected_message = (chat["id"], prompt, str(error))
+                except Exception as error:  # noqa: BLE001 - sichere Diagnose ohne Ausnahmeinhalt
+                    st.session_state.rejected_message = (
+                        chat["id"],
+                        prompt,
+                        describe(error, st.session_state),
+                    )
                 st.rerun()
 
             if chat["messages"]:
