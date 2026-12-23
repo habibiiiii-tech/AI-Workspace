@@ -1,0 +1,99 @@
+name: Qualitätskontrolle
+
+on:
+  push:
+    branches: [main, feature/workspace-1.2]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Gleicher Quellbranch im eigenen Repository teilt eine Laufgruppe.
+# Forks und manuelle Prüfungen können diese Läufe nicht abbrechen.
+concurrency:
+  group: ci-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.13', '3.14']
+    steps:
+      - name: Quellcode auschecken
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Python und pip-Cache vorbereiten
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Entwicklungspakete installieren
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Python-Syntax prüfen
+        run: python -m compileall -q app.py components config services views tests
+
+      - name: Paketabhängigkeiten prüfen
+        run: python -m pip check
+
+      - name: Code prüfen
+        if: matrix.python == '3.12'
+        run: ruff check .
+
+      - name: Formatierung prüfen
+        if: matrix.python == '3.12'
+        run: ruff format --check .
+
+      - name: Tests mit Zeilenabdeckung ausführen
+        id: tests
+        run: python -m coverage run --source=app,components,config,services,views -m pytest -q
+
+      - name: Mindestens 98 Prozent Zeilenabdeckung prüfen
+        id: coverage
+        run: python -m coverage report -m --precision=2 --fail-under=98
+
+      - name: Lokalen Streamlit-Start prüfen
+        id: server
+        if: matrix.python == '3.12'
+        timeout-minutes: 2
+        run: |
+          python -m streamlit run app.py --server.headless=true --server.address=127.0.0.1 --server.port=18561 --browser.gatherUsageStats=false &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" || true' EXIT
+          url=http://127.0.0.1:18561
+          for attempt in {1..30}; do
+            kill -0 "$pid" || { echo "::error::Streamlit wurde vorzeitig beendet."; exit 1; }
+            if [[ "$(curl -fs --max-time 2 "$url/_stcore/health")" == ok ]]; then
+              curl -fsS --max-time 5 "$url/" -o /dev/null
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::Streamlit hat keine Bereitschaft gemeldet."
+          exit 1
+
+      - name: Prüfergebnisse zusammenfassen
+        if: always()
+        run: |
+          {
+            echo "### Python ${{ matrix.python }}"
+            echo "Tests – ${{ steps.tests.outcome }} · Abdeckung – ${{ steps.coverage.outcome }} · Server – ${{ steps.server.outcome }}"
+            if [[ -f .coverage ]]; then
+              echo '~~~'
+              python -m coverage report --precision=2 -m
+              echo '~~~'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

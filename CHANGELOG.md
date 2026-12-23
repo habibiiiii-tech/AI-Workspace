@@ -4,6 +4,12 @@ Der jüngste Entwicklungsstand steht oben. Die Historie unterscheidet Änderunge
 
 ## 1.2 – In Entwicklung
 
+### Im Entwicklungszweig umgesetzt · Etappe 1.2.5
+
+- GitHub Actions für Python 3.12 bis 3.14 vorbereitet. Syntax, Abhängigkeiten, Tests und Zeilenabdeckung werden je Version geprüft, Ruff und Streamlit-Start unter 3.12.
+- Sechs Fach- und Bedienfälle ergänzt und Wartezeit für die Importvorschau im Test angepasst. Die bisherigen 76 Testfälle bleiben bestehen.
+- coverage 7.13.4 als Entwicklungswerkzeug aufgenommen. Lokale Zeilenabdeckung 99,15 %, Mindestwert 98 %. [Bericht und noch offene GitHub-Prüfungen](BERICHT_1.2.5.md).
+
 ### Im Entwicklungszweig umgesetzt · Etappe 1.2.4
 
 - Deutsche Hinweise für Eingabe-, Daten-, Sitzungs- und technische Fehler vereinheitlicht. Technische Diagnosen ohne Ausnahmeinhalt und mit Wiederholungsschutz ergänzt.

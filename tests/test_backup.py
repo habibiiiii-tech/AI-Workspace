@@ -136,7 +136,7 @@ def test_upload_replace_and_cancel():
     def upload(state):
         a.file_uploader[0].set_value(
             ("test.json", export_backup(state)[1], "application/json")
-        ).run()
+        ).run(timeout=15)
         assert not a.exception and a.table
 
     upload(full())

@@ -2,7 +2,7 @@
 
 AI Workspace ist ein persönlicher Arbeitsbereich für Projekte, Gespräche, Notizen und Rechercheaufträge. Die Oberfläche läuft mit Streamlit im Browser.
 
-**Produktivstand 1.1 · Version 1.2 in Entwicklung** auf `feature/workspace-1.2`. Etappe 1.2.4 verbessert Fehlerbehandlung und Stabilität im Entwicklungszweig. Die Anwendung zeigt weiterhin 1.1 an.
+**Produktivstand 1.1 · Version 1.2 in Entwicklung** auf `feature/workspace-1.2`. Etappe 1.2.5 ergänzt automatische Qualitätsprüfungen im Entwicklungszweig. Die Anwendung zeigt weiterhin 1.1 an.
 
 **Daten bleiben nur in der aktuellen Sitzung.** Beim Neuladen, bei einem Sitzungswechsel oder Serverneustart können alle Inhalte verloren gehen. Verwende für Tests Beispieldaten und sichere wichtige Texte separat. Es gibt keine Datenbank, automatische Sicherung oder dauerhafte Benutzerkonten. Der einstellbare Benutzername dient keiner Anmeldung.
 
@@ -167,8 +167,29 @@ ruff format --check .
 | Streamlit | 1.69.0 | Oberfläche und AppTest der bestehenden Anwendung |
 | pytest | 9.2.0 | Ausführung der vorhandenen Tests |
 | Ruff | 0.17.8 | Code- und Formatprüfung mit einem Werkzeug |
+| coverage | 7.13.4 | Messung der ausgeführten Anwendungszeilen in der Entwicklung |
 
-Diese Kombination wurde unter Python 3.12.3 geprüft. Die festen direkten Versionen verringern unerwartete Änderungen bei der Installation. Indirekte Pakete können weiterhin variieren. Prüfe nach Aktualisierungen alle vier Befehle und den Serverstart erneut.
+Diese Kombination wurde unter Python 3.12.3, 3.13.8 und 3.14.2 geprüft. Die festen direkten Versionen verringern unerwartete Änderungen bei der Installation. Indirekte Pakete können weiterhin variieren. Prüfe nach Aktualisierungen alle vier Befehle und den Serverstart erneut.
+
+## Automatische Qualitätskontrolle
+
+Der [Workflow](.github/workflows/ci.yml) prüft Pushes auf `main` und `feature/workspace-1.2` sowie Pull Requests gegen `main`. Manuell ist er über **Actions → Qualitätskontrolle → Run workflow** verfügbar, sobald er auf dem Standardbranch liegt und Actions aktiviert ist. Die drei Jobs verwenden Python 3.12, 3.13 und 3.14. Ruff und der zusätzliche lokale Serverstart laufen einmal unter 3.12.
+
+Bei einem Fehler öffne den fehlgeschlagenen Schritt, prüfe die Python-Version im Job und aktiviere lokal eine separate virtuelle Umgebung derselben Version. Führe im Projektordner folgende Befehle aus.
+
+```sh
+python -m pip install -r requirements-dev.txt
+python -m compileall -q app.py components config services views tests
+python -m pip check
+ruff check .
+ruff format --check .
+python -m coverage run --source=app,components,config,services,views -m pytest -q
+python -m coverage report -m --precision=2 --fail-under=98
+```
+
+Der vorletzte Befehl führt die Tests mit Messung der Zeilenabdeckung aus. Für einen isolierten Fehler verwende beispielsweise `python -m pytest -q tests/test_backup.py::test_upload_replace_and_cancel`. Die Spalte „Missing“ zeigt ungetestete Zeilen. Unter 98 % schlägt die Gesamtprüfung fehl. Bei einem Startfehler starte Streamlit wie oben beschrieben und prüfe im Browser zusätzlich `http://localhost:8501/_stcore/health` auf die Antwort `ok`.
+
+[Messwerte pro Modul und Sicherheitsentscheidungen](BERICHT_1.2.5.md)
 
 ## Entwicklungsablauf
 
