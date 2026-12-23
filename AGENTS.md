@@ -6,7 +6,7 @@ Diese Regeln gelten für das gesamte Repository. Lies zu Beginn die [README](REA
 
 - Kommuniziere auf Deutsch. Erkläre Fachbegriffe beim ersten Gebrauch und beschreibe für Programmieranfänger, wie sich eine Änderung bei der Bedienung bemerkbar macht.
 - Prüfe mit `git status -sb` den Branch und offene Änderungen. Erhalte bestehende Arbeit. Überschreibe keine fremden Änderungen und fasse nur auftragsrelevante Dateien an.
-- Entwickle 1.2 auf `feature/workspace-1.2`. Die Versionsanzeige in `config/settings.py` bleibt bis zur freigegebenen Versionsumstellung auf 1.1. Etappennummern wie 1.2.1 bezeichnen Arbeitsschritte.
+- Entwickle die Finanzoberfläche ab 1.2.6a ausschließlich auf `feature/finance-ui-1.2`. Bewahre `feature/workspace-1.2` und `main`. Die Versionsanzeige in `config/settings.py` bleibt bis zur freigegebenen Versionsumstellung auf 1.1. Etappennummern wie 1.2.1 bezeichnen Arbeitsschritte.
 - Erstelle Commits und pushe nur im vereinbarten Umfang. Veröffentliche nichts eigenmächtig auf `main`. Zeige vor einer angeforderten Freigabe den Umfang und die Prüfergebnisse und warte auf die Entscheidung.
 - Erhalte bestehende Funktionen und Bedienabläufe. Ändere das Design einschließlich Farben, CSS, Anordnung und Navigation nur auf ausdrücklichen Wunsch. Vermeide nebenbei durchgeführte Umbauten.
 
@@ -15,7 +15,7 @@ Diese Regeln gelten für das gesamte Repository. Lies zu Beginn die [README](REA
 | Ort | Aufgabe und Grenze |
 |---|---|
 | `app.py` | Streamlit konfigurieren, Sitzung vorbereiten, Seiten zuordnen und gewählte Ansicht aufrufen. Hier keine fachlichen Regeln ergänzen. |
-| `views/` | Neun Ansichten mit `render(workspace)`. Eingaben erfassen, Aktionen auslösen und Ergebnisse anzeigen. |
+| `views/` | Finanzansichten und Einstellungen sowie die erhaltenen allgemeinen Ansichten. Eingaben erfassen, Aktionen auslösen und Ergebnisse anzeigen. |
 | `components/` | Gemeinsame Navigation, Überschriften und Hinweise für leere Bereiche. Vor neuen UI-Bausteinen vorhandene Komponenten prüfen. |
 | `config/` | `settings.py` führt die angezeigte Version, `theme.py` das Design. Gemeinsame Einstellungen zentral pflegen. |
 | `services/` | `session.py` setzt fehlende Anfangswerte. `workspace.py` verwaltet Fachobjekte und ihre Beziehungen unabhängig von Streamlit. |
@@ -45,4 +45,6 @@ Halte die Architektur modular. Verwende vorhandene Komponenten und Funktionen wi
 - **Mehrere KI-Anbieter.** Einen gemeinsamen Dienst zwischen Oberfläche und Anbietern vorsehen. Vor externen Anfragen Datenfreigabe, Schlüsselverwaltung, Kostenlimits und Fehlerfälle klären.
 - **Weitere Etappen.** Dokumente mit Quellen, Recherche und wiederverwendbare Arbeitsabläufe schrittweise ergänzen. Neue Module und Pakete erst mit der zugehörigen Aufgabe einführen.
 
-Etappe 1.2.1 umfasst ausschließlich Projektregeln, Dokumentation und getestete Paketversionen. Sie führt keine Datenbank, KI-Anbindung oder neue Anwendungsfunktion ein.
+## Finance Workspace
+
+Die persönliche Finanzplattform konzentriert sich auf Finanzen, Aktien, ETFs, Kryptowährungen, Vermögensaufbau, Investmentanalysen und Portfolioverwaltung. KI soll später bei Analysen unterstützen. Beachte [DESIGN.md](DESIGN.md). Die Marktübersicht ist der Einstieg. Erhalte die ausgeblendeten allgemeinen Module, Geschäftsregeln und Sicherungskompatibilität. Nutze für die Vorschau ausschließlich eindeutig gekennzeichnete lokale Fantasiedaten. Keine Anbieter, Handelsfunktionen oder Livekurse ohne gesonderten Auftrag.

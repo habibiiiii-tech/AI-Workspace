@@ -4,7 +4,7 @@ from streamlit.testing.v1 import AppTest
 
 
 def test_workspace_flow():
-    a = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run()
+    a = AppTest.from_file(str(Path(__file__).resolve().parent / "legacy_app.py")).run()
     s = a.session_state
 
     def run(x):
@@ -71,7 +71,9 @@ def test_workspace_flow():
 
 
 def test_research():
-    app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run()
+    app = AppTest.from_file(
+        str(Path(__file__).resolve().parent / "legacy_app.py")
+    ).run()
     app.radio[0].set_value("Recherche & Analyse").run()
     app.text_input[0].input("Test")
     next(b for b in app.button if b.label == "Rechercheauftrag erstellen").click().run()
@@ -84,7 +86,7 @@ def test_research():
 
 
 def page(title):
-    a = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run()
+    a = AppTest.from_file(str(Path(__file__).resolve().parent / "legacy_app.py")).run()
     a.radio[0].set_value(title).run()
     assert not a.exception
     return a

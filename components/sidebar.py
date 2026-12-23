@@ -53,3 +53,16 @@ def render_sidebar(workspace, navigation):
         st.caption(f"Version {VERSION}")
         st.caption("Prototyp · Lokale Sitzung")
     return selected
+
+
+def finance_navigation(pages):
+    if "next_page" in st.session_state:
+        st.session_state.nav = st.session_state.pop("next_page")
+    if "notice" in st.session_state:
+        st.success(st.session_state.pop("notice"))
+    with st.sidebar:
+        st.html('<div class="brand">Finance Workspace</div>')
+        selected = st.radio(
+            "Navigation", pages, key="nav", label_visibility="collapsed"
+        )
+    return selected

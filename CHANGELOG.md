@@ -4,6 +4,12 @@ Der jüngste Entwicklungsstand steht oben. Die Historie unterscheidet Änderunge
 
 ## 1.2 – In Entwicklung
 
+### Lokale Finanzvorschau · 1.2.6a und 1.2.6b
+
+- Neuer lokaler Branch `feature/finance-ui-1.2` und zusätzlicher CI-Auslöser. Vorläufiger Name Finance Workspace, kompakte Navigation, zentrale Farbmodi und responsive Ranglisten.
+- Marktübersicht mit lokaler Auswahl für Aktien, ETFs und Krypto, Top 5/10 und Beispielnachrichten. Screener, Depot, Watchlist und Research bleiben Leerzustände.
+- Alte Arbeitsbereiche ausgeblendet und für Regressionstests erhalten. Sicherungsformat und Versionsnummer unverändert. [Prüfbericht](BERICHT_1.2.6ab.md)
+
 ### Im Entwicklungszweig umgesetzt · Etappe 1.2.5
 
 - GitHub Actions für Python 3.12 bis 3.14 vorbereitet. Syntax, Abhängigkeiten, Tests und Zeilenabdeckung werden je Version geprüft, Ruff und Streamlit-Start unter 3.12.

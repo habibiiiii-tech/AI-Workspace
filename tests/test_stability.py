@@ -23,8 +23,8 @@ def test_recover_controls():
         "rejected_message": 1,
         "search": None,
     }
-    prepare_session(state, ["Dashboard"])
-    assert state["nav"] == state["next_page"] == "Dashboard"
+    prepare_session(state, ["Marktübersicht"])
+    assert state["nav"] == state["next_page"] == "Marktübersicht"
     assert state["projects"] == [] and state["current_chat"] is None
     assert "chat_selector" not in state and "pending_action" not in state
     assert "edit_theme" not in state and "rejected_message" not in state
@@ -49,7 +49,7 @@ def test_damage_preserved(key):
     state[key] = 42
     before = deepcopy(state)
     with pytest.raises(StateError):
-        prepare_session(state, ["Dashboard"])
+        prepare_session(state, ["Marktübersicht"])
     assert state == before
 
 
@@ -58,7 +58,7 @@ def test_orphan_and_stale():
     state["projects"] = []
     before = deepcopy(state)
     with pytest.raises(StateError):
-        prepare_session(state, ["Dashboard"])
+        prepare_session(state, ["Marktübersicht"])
     assert state == before
     ws = Workspace(state)
     for operation in (

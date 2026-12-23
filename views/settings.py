@@ -10,7 +10,8 @@ from services.validation import THEMES
 
 def render(workspace):
     section_title(
-        "Einstellungen", "Verwalte die grundlegende Konfiguration deiner Plattform."
+        "Einstellungen",
+        "Verwalte die grundlegende Konfiguration deines Arbeitsbereichs.",
     )
 
     tab1, tab2, tab3, tab4 = st.tabs(
@@ -55,7 +56,7 @@ def render(workspace):
     with tab3:
         st.subheader("Systeminformationen")
 
-        st.write("Plattform: AI Workspace")
+        st.write("Plattform: Finance Workspace")
         st.write(f"Version: {VERSION}")
         st.write("Framework: Streamlit")
         st.write("Programmiersprache: Python")

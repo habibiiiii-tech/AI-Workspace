@@ -2,7 +2,7 @@ name: Qualitätskontrolle
 
 on:
   push:
-    branches: [main, feature/workspace-1.2]
+    branches: [main, feature/workspace-1.2, feature/finance-ui-1.2]
   pull_request:
     branches: [main]
   workflow_dispatch:

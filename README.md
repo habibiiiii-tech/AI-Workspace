@@ -1,12 +1,20 @@
-# AI Workspace
+# Finance Workspace
 
-AI Workspace ist ein persönlicher Arbeitsbereich für Projekte, Gespräche, Notizen und Rechercheaufträge. Die Oberfläche läuft mit Streamlit im Browser.
+Persönlicher Arbeitsbereich für Finanzen und Investments. Die Vorschau der Etappen 1.2.6a und 1.2.6b liegt auf `feature/finance-ui-1.2`. Die Versionsanzeige bleibt 1.1.
 
-**Produktivstand 1.1 · Version 1.2 in Entwicklung** auf `feature/workspace-1.2`. Etappe 1.2.5 ergänzt automatische Qualitätsprüfungen im Entwicklungszweig. Die Anwendung zeigt weiterhin 1.1 an.
+## Finanzvorschau
+
+Die Marktübersicht zeigt ausschließlich erfundene Instrumente, Kurse und Beispielnachrichten. Wähle Aktien, ETFs oder Krypto sowie Top 5 oder Top 10. Die Ranglisten zeigen jeweils die stärksten positiven und negativen Bewegungen der gewählten Klasse. Kursangaben sind in Euro. Es gibt keine externen Datenabrufe. Screener, Depot, Watchlist und Research zeigen ihren Entwicklungsstand ohne aktive Scheinaktionen.
+
+Unter Einstellungen bleiben Darstellung, persönliche Werte, Datensicherung und Löschschutz verfügbar. **Arbeitsdaten löschen betrifft auch die ausgeblendeten Inhalte.** Lade vorher eine Sicherung herunter. Alte Navigationsziele führen zurück zur Marktübersicht. Die Vorschauwerte gelangen nicht in die Sicherung.
+
+[Designregeln](DESIGN.md) · [Prüfbericht](BERICHT_1.2.6ab.md)
 
 **Daten bleiben nur in der aktuellen Sitzung.** Beim Neuladen, bei einem Sitzungswechsel oder Serverneustart können alle Inhalte verloren gehen. Verwende für Tests Beispieldaten und sichere wichtige Texte separat. Es gibt keine Datenbank, automatische Sicherung oder dauerhafte Benutzerkonten. Der einstellbare Benutzername dient keiner Anmeldung.
 
-## Was heute funktioniert
+## Erhaltene allgemeine Funktionen
+
+Die nachfolgende Tabelle dokumentiert den bisherigen Funktionsumfang. Nur die Einstellungen sind weiterhin im Finanzmenü sichtbar. Die alten Ansichten werden über einen separaten Testeinstieg geprüft.
 
 | Bereich | Möglichkeiten |
 |---|---|
@@ -137,7 +145,7 @@ python -m streamlit run app.py --server.address=127.0.0.1 --server.port=8501 --s
 
 ## Technische Architektur
 
-`app.py` verknüpft die neun Menüpunkte mit ihren Ansichten. Nach der Initialisierung erhält jede Seite über `render(workspace)` Zugriff auf die Daten der aktuellen Sitzung.
+`app.py` verbindet die sechs Menüpunkte mit `views/finance.py` und den bisherigen Einstellungen. `services/demo_market.py` liefert die lokalen Beispieldaten. `tests/legacy_app.py` bindet die bisherigen Ansichten ausschließlich für Regressionstests ein.
 
 - [views/](views/) stellt Seiten dar und nimmt Benutzereingaben entgegen.
 - [components/](components/) enthält die Seitenleiste, Überschriften und Hinweise für leere Bereiche.
@@ -173,7 +181,7 @@ Diese Kombination wurde unter Python 3.12.3, 3.13.8 und 3.14.2 geprüft. Die fes
 
 ## Automatische Qualitätskontrolle
 
-Der [Workflow](.github/workflows/ci.yml) prüft Pushes auf `main` und `feature/workspace-1.2` sowie Pull Requests gegen `main`. Manuell ist er über **Actions → Qualitätskontrolle → Run workflow** verfügbar, sobald er auf dem Standardbranch liegt und Actions aktiviert ist. Die drei Jobs verwenden Python 3.12, 3.13 und 3.14. Ruff und der zusätzliche lokale Serverstart laufen einmal unter 3.12.
+Der [Workflow](.github/workflows/ci.yml) prüft Pushes auf `main`, `feature/workspace-1.2` und `feature/finance-ui-1.2` sowie Pull Requests gegen `main`. Manuell ist er über **Actions → Qualitätskontrolle → Run workflow** verfügbar, sobald er auf dem Standardbranch liegt und Actions aktiviert ist. Die drei Jobs verwenden Python 3.12, 3.13 und 3.14. Ruff und der zusätzliche lokale Serverstart laufen einmal unter 3.12.
 
 Bei einem Fehler öffne den fehlgeschlagenen Schritt, prüfe die Python-Version im Job und aktiviere lokal eine separate virtuelle Umgebung derselben Version. Führe im Projektordner folgende Befehle aus.
 
@@ -194,7 +202,7 @@ Der vorletzte Befehl führt die Tests mit Messung der Zeilenabdeckung aus. Für 
 ## Entwicklungsablauf
 
 1. Lies die [Projektregeln](AGENTS.md) und prüfe mit `git status -sb` den aktuellen Branch und vorhandene Änderungen.
-2. Arbeite für Version 1.2 auf `feature/workspace-1.2`. Wechsle bei sauberem Arbeitsbereich mit `git switch feature/workspace-1.2` auf den bereits vorhandenen Branch.
+2. Arbeite für die Finanzvorschau auf `feature/finance-ui-1.2`. Wechsle bei sauberem Arbeitsbereich mit `git switch feature/finance-ui-1.2` auf den bereits vorhandenen Branch.
 3. Beschränke Änderungen auf die vereinbarte Etappe. Bewahre Funktionen und Design. Verwende für Zugangsdaten ausschließlich eine Secret-Verwaltung.
 4. Ergänze bei Verhaltensänderungen passende Tests, führe die Prüfungen aus und dokumentiere die Änderung im [Changelog](CHANGELOG.md).
 5. Kontrolliere `git diff --check`, `git diff` und `git status -sb` sowie neue Dateien. Stelle die Ergebnisse zur Prüfung vor. Veröffentliche nichts eigenmächtig auf `main`.
@@ -203,4 +211,4 @@ Der vorletzte Befehl führt die Tests mit Messung der Zeilenabdeckung aus. Für 
 
 Eine dauerhafte Datenbank bleibt ein späteres Ziel. Vor einer gemeinsamen Datenbank müssen Eigentümer und Berechtigungen feststehen. Navigation und aktuelle Auswahl können in der Sitzung bleiben.
 
-Langfristig soll ein gemeinsamer Dienst verschiedene KI-Anbieter einbinden. Nach dem Speichern einer Nachricht könnte er freigegebenen Kontext an das gewählte Modell senden. Dokumentensuche mit Quellen, automatische Recherche und eigene Workflows sind weitere Ziele. Die [Analyse zu Version 1.1](ANALYSE.md) beschreibt Risiken, Prioritäten und einen möglichen Ausbauplan.
+Künftig stehen Vermögensaufbau, Portfolioverwaltung und Investmentanalysen im Mittelpunkt. KI ist als unterstützende Analysefunktion vorgesehen. Die frühere [Analyse](ANALYSE.md) bleibt als historische Referenz erhalten.

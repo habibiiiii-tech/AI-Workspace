@@ -23,7 +23,7 @@ def initialize_state(state):
     for key, value in {
         **work_defaults(),
         **PERSONAL_DEFAULTS,
-        "nav": "Dashboard",
+        "nav": "Marktübersicht",
     }.items():
         if key not in state:
             state[key] = value
@@ -44,7 +44,7 @@ def prepare_session(state, pages):
         if key in state and (
             not isinstance(state[key], str) or state[key] not in pages
         ):
-            state[key] = "Dashboard"
+            state[key] = next(iter(pages))
     if state.get("edit_theme") not in THEMES:
         state.pop("edit_theme", None)
     if not isinstance(state.get("edit_username"), str):
